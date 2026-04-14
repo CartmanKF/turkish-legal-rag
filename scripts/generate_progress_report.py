@@ -86,7 +86,7 @@ def main():
 
     story.append(Spacer(1, 1*cm))
     story.append(P("CENG493 — Term Project Progress Report", S['subtitle']))
-    story.append(P("Turkish Legal Question Answering<br/>with an Optimized RAG Pipeline", S['title']))
+    story.append(P("Turkish Legal Question Answering<br/> with an Optimized RAG Pipeline", S['title']))
     story.append(Spacer(1, 0.4*cm))
     story.append(hr('#1a237e', 10))
     story.append(P("Kutalmis Alp Fidan &nbsp;&nbsp;|&nbsp;&nbsp; 202211401", S['authors']))
@@ -144,8 +144,9 @@ def main():
           "This reduces VRAM footprint from ~3 GB (full BF16) to ~900 MB while preserving model quality. "
           "LoRA adapter weights are injected into all attention projection layers "
           "(q_proj, k_proj, v_proj, o_proj). A single epoch is used to prevent overfitting on "
-          "domain-specific patterns; the eval loss (0.1216) being lower than train loss (0.2468) "
-          "confirms good generalization.", S['body']),
+          "domain-specific patterns. The lower eval loss (0.1216) compared to train loss (0.2468) "
+          "suggests no overfitting, although this may also be influenced by regularization and "
+          "dataset characteristics.", S['body']),
     ))
 
     story.append(make_table([
@@ -159,7 +160,7 @@ def main():
         ["Batch size",           "1  (grad_accum = 32)",     "Effective batch 32 within VRAM constraints"],
         ["Max sequence length",  "512 tokens",               "Covers most Turkish legal Q&A pairs"],
         ["Training samples",     "3,000",                    "Balanced speed vs. coverage"],
-        ["Epochs",               "1",                        "Prevents overfitting; eval loss confirms generalization"],
+        ["Epochs",               "1",                        "Eval loss < train loss suggests no overfitting"],
         ["Optimizer",            "paged_adamw_8bit",         "Memory-efficient 8-bit Adam"],
         ["Train loss",           "0.2468",                   "Converged within single epoch"],
         ["Eval loss",            "0.1216",                   "Lower than train loss = no overfitting"],
@@ -227,10 +228,10 @@ def main():
         P("3.1 Data Sources", S['h2']),
         make_table([
             ["Source",                    "Records", "Content"],
-            ["Kaggle: batuhankalem / turkish-law-dataset-for-llm-finetuning",
+            [Paragraph("Kaggle: batuhankalem /<br/>turkish-law-dataset-for-llm-finetuning", S['body']),
              "13,954",
              "Turkish legal Q&A pairs with source context (Constitution, Criminal Code, Civil Code, etc.)"],
-            ["HuggingFace: Renicames / turkish-law-chatbot",
+            [Paragraph("HuggingFace: Renicames /<br/>turkish-law-chatbot", S['body']),
              "13,354",
              "Turkish legal chatbot Q&A pairs"],
             ["Combined (after dedup)",
@@ -335,9 +336,14 @@ def main():
     story.append(P("Key Findings", S['h2']))
     for obs in [
         "Embedding fine-tuning yields the largest retrieval gain: Recall@10 +19.8%, nDCG@10 +18.2%.",
-        "The cross-encoder reranker reduces retrieval-stage Recall (0.429 to 0.292) because the MS-MARCO-based "
-        "model does not generalize well to Turkish legal text after only 5K training triplets. "
-        "This is the primary bottleneck and a target for future improvement.",
+        "The reranker is included to evaluate its impact within the ablation framework. "
+        "It reduces retrieval-stage Recall (0.429 to 0.292) because the MS-MARCO-based model "
+        "does not generalize well to Turkish legal text after only 5K training triplets. "
+        "This suggests the reranker requires either more training data or a domain-adapted model.",
+        "The drop in Citation F1 after reranking (0.236 to 0.139) is consistent with the "
+        "retrieval degradation, as fewer relevant documents are passed to the generation stage.",
+        "Retrieval metrics remain unchanged after LLM fine-tuning since the retrieval pipeline "
+        "(embedding model + reranker) is fixed and independent of the generator model.",
         "Despite worse retrieval metrics, LLM fine-tuning compensates: Faithfulness improves from 0.597 to 0.660, "
         "EM recovers to 0.020, and hallucination drops from 0.225 to 0.205.",
         "The fully optimized pipeline achieves the best generation quality: Faithfulness 0.723, "

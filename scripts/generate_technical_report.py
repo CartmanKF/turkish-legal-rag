@@ -93,7 +93,7 @@ def main():
     story.append(Spacer(1, 2*cm))
     story.append(P("CENG493 — Term Project Technical Report", Styles['subtitle']))
     story.append(Spacer(1, 0.3*cm))
-    story.append(P("Improving Turkish Legal Question Answering<br/>with an Optimized RAG Pipeline", Styles['title']))
+    story.append(P("Improving Turkish Legal Question Answering<br/> with an Optimized RAG Pipeline", Styles['title']))
     story.append(Spacer(1, 0.6*cm))
     story.append(hr('#1a237e', 10))
     story.append(P("Kutalmis Alp Fidan &nbsp;&nbsp;|&nbsp;&nbsp; 202211401", Styles['authors']))
@@ -306,13 +306,13 @@ def main():
         "diversity and coverage:", Styles['body']))
     story.append(T([
         ["Source",              "Records", "Format",  "Content"],
-        ["Kaggle: batuhankalem /\nturkish-law-dataset-\nfor-llm-finetuning",
+        [Paragraph("Kaggle:<br/>batuhankalem / turkish-law-dataset-for-llm-finetuning", Styles['body']),
          "13,954", "CSV",
          "Q&A pairs with source context from Constitution, Criminal Code, Civil Code, Labor Law, Commercial Law"],
-        ["HuggingFace: Renicames /\nturkish-law-chatbot",
+        [Paragraph("HuggingFace:<br/>Renicames / turkish-law-chatbot", Styles['body']),
          "13,354", "Parquet",
          "General Turkish legal chatbot Q&A pairs covering diverse legal topics"],
-        ["Combined\n(after deduplication)",
+        [Paragraph("Combined<br/>(after deduplication)", Styles['body']),
          "25,942", "—",
          "Merged training corpus with 1,366 duplicates removed"],
     ], [4.5*cm, 1.6*cm, 1.6*cm, 8.3*cm]))
@@ -497,8 +497,9 @@ def main():
         "are frozen in 4-bit precision, and low-rank adapter matrices (rank r = 8) are injected "
         "into all four attention projection layers. Only ~4.7M parameters out of 1.5B are trained "
         "(99.7% reduction). We use a single epoch to prevent overfitting on domain-specific "
-        "patterns; the eval loss (0.1216) being lower than train loss (0.2468) confirms that "
-        "the model generalizes well without requiring early stopping or multiple epochs.", Styles['body']))
+        "patterns. The lower eval loss (0.1216) compared to train loss (0.2468) suggests no "
+        "overfitting, although this may also be influenced by regularization (LoRA dropout) "
+        "and dataset characteristics.", Styles['body']))
 
     story.append(T([
         ["Hyperparameter",       "Value",                    "Rationale"],
@@ -511,11 +512,11 @@ def main():
         ["Effective batch size", "32 (1 x grad_accum 32)",   "Batch of 1 per step to fit in VRAM"],
         ["Max sequence length",  "512 tokens",               "Covers >95% of Turkish legal Q&A pairs"],
         ["Training samples",     "3,000 (from 23,347)",      "Balanced speed vs. domain coverage"],
-        ["Epochs",               "1",                        "Eval loss < train loss confirms no overfitting needed"],
+        ["Epochs",               "1",                        "Eval loss < train loss suggests no overfitting"],
         ["Optimizer",            "paged_adamw_8bit",         "Memory-efficient 8-bit Adam with CPU offloading"],
         ["Gradient checkpointing","Enabled",                 "Trades compute for memory (~60% activation reduction)"],
         ["Final train loss",     "0.2468",                   "Converged within single epoch"],
-        ["Final eval loss",      "0.1216",                   "Confirms generalization"],
+        ["Final eval loss",      "0.1216",                   "Suggests no overfitting"],
     ], [4*cm, 3.5*cm, 8.5*cm]))
     story.append(P("Table 5: QLoRA fine-tuning hyperparameters.", Styles['caption']))
 
@@ -653,6 +654,10 @@ def main():
     ], [3.5*cm, 2*cm, 2.1*cm, 1.7*cm, 1.7*cm, 2*cm, 3*cm]))
     story.append(P("Table 11: Retrieval metrics after reranking (200 questions). "
                     "See Section 8.2 for reranker degradation analysis.", Styles['caption']))
+    story.append(P(
+        "Retrieval metrics remain unchanged after LLM fine-tuning (C3 vs. C4) since the "
+        "retrieval pipeline (embedding model + reranker) is fixed and independent of the "
+        "generator model. The LLM only affects answer generation quality, not document selection.", Styles['body']))
 
     story.append(P("7.5 Hallucination and Citation Metrics", Styles['h2']))
     story.append(T([
@@ -712,9 +717,13 @@ def main():
 
     story.append(P("8.2 Reranker Degradation Analysis", Styles['h2']))
     story.append(P(
-        "The most significant finding from our ablation is that the cross-encoder reranker "
+        "The reranker is included to evaluate its impact within the ablation framework, despite "
+        "its current performance limitations on Turkish legal data. "
+        "The most significant finding is that the cross-encoder reranker "
         "<b>degrades</b> retrieval quality: Recall@10 drops from 0.429 (C2) to 0.292 (C3), "
-        "and F1 drops from 0.224 to 0.088. We attribute this to three factors:", Styles['body']))
+        "and F1 drops from 0.224 to 0.088. The drop in Citation F1 after reranking (0.236 to "
+        "0.139) is consistent with this degradation, as fewer relevant documents are passed to "
+        "the generation stage. We attribute this to three factors:", Styles['body']))
     story.extend(bullets([
         "<b>Domain mismatch:</b> The base model (ms-marco-MiniLM-L-6-v2) was trained on English "
         "MS-MARCO passages. While fine-tuned on 5,000 Turkish legal triplets, this is insufficient "
@@ -730,9 +739,10 @@ def main():
     ], Styles['bullet']))
     story.append(P(
         "<b>Implication:</b> The reranker is the primary bottleneck in the current pipeline. "
-        "Future work should focus on (a) training with more data (10K+ triplets, multiple epochs), "
-        "(b) using a Turkish-adapted base model, or (c) evaluating whether removing the reranker "
-        "entirely and relying on hybrid retrieval alone yields better end-to-end performance.", Styles['body']))
+        "This suggests that the reranker requires either significantly more training data "
+        "(10K+ triplets, multiple epochs) or a domain-adapted base model to be effective on "
+        "Turkish legal text. An alternative approach would be removing the reranker entirely "
+        "and relying on hybrid retrieval alone, which may yield better end-to-end performance.", Styles['body']))
     story.append(Spacer(1, 0.2*cm))
 
     story.append(P("8.3 Error Analysis and Failure Modes", Styles['h2']))
