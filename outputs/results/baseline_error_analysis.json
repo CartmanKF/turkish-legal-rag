@@ -1,0 +1,37 @@
+[
+  {
+    "question": "2500 Dolar Alacağım İçin Faiz Hesaplaması Nasıl Yapılır?",
+    "reference_answer": "Yıllık Tüfe Oranında Birleşik Faiz Veya Yasal Faiz Uygulayabilirsiniz. Ancak Alacağınız Zamanaşımına Uğramış Olabilir.",
+    "predicted_answer": "uzun belli bir kısmını karşılamak için ödediği senetin belli bir bölümü oluyor. Örneğin, bir borcunuz 100 TL'dir ve senetin belli bir bölümü 20 TL ise, bu senetin belli bir bölümü 100 TL'dir. Önerilen senetin belli bir bölümü, borcunuzun belli bir kısmını karşılamak için ödediği senetin belli bir bölümü oluyor. Önerilen senetin belli bir bölümü, borcunuzun belli bir kısmını karşılamak için ödediği senetin belli bir bölümü oluyor. Önerilen senetin belli bir bölümü, borcunuzun belli bir kısmını karşılamak için ödediği senetin belli bir bölümü oluyor. Önerilen senetin belli bir bölümü, borcunuzun belli bir kısmını karşılamak için ödediği senetin belli bir bölümü oluyor. Önerilen senetin belli bir bölümü, borcunuzun belli bir kısmını karşılamak için ödediği",
+    "faithfulness": 0.5891716080766883,
+    "retrieved_context": "yükümlü olduğu dönemsel gelirin elde edilebilmesi için ilgili sosyal güvenlik kurumunca ödenmesi gereken anapara değerine eşit bir parayı, iflas masasına alacak kaydettirme hakkını elde eder. Bakım al ÜÇÜNCÜ BÖLÜM Ücret Ücret ve ücretin ödenmesi Madde 32 - Genel anlamda ücret bir kimseye bir iş karşılığında işveren veya üçüncü kişiler tarafından sağlanan ve para ile ödenen tutardır. (Değişik ikinci"
+  },
+  {
+    "question": "Edinen kimse kanun hükmüne, kesinleşmiş mahkeme kararına veya buna eşdeğer bir belgeye dayanıyorsa ne olur?",
+    "reference_answer": "Edinen kimse, kanun hükmüne, kesinleşmiş mahkeme kararına veya buna eşdeğer bir belgeye dayanıyorsa, bu beyana gerek yoktur.",
+    "predicted_answer": "Edinen kimse kanun hükmüne, kesinleşmiş mahkeme kararına veya buna eşdeğer bir belgeye dayanıyorsa, bu durumda hukuka kesin aykırılık var sayılır. Bu, yargılamanın temel hak ve ilkelerine aykırı olduğu için, hukuka kesin aykırılık olarak kabul edilir.",
+    "faithfulness": 0.5891716080766883,
+    "retrieved_context": "Davalı, mahkemenin istediği araştırma ve incelemelere rıza göstermezse, mahkeme, durum ve koşullara göre, bu reddi davalının aleyhine sonuçlanacak şekilde değerlendirebilir. Bu, davalının reddi, mahke Kanunda uygulanabilir bir hüküm yoksa, hâkim öncelikle örf ve âdet hukukuna göre karar verir. Örf ve âdet hukuku, toplumda uzun süredir uygulanan ve genel kabul gören kurallar bütünüdür. Hâkim, bu kur"
+  },
+  {
+    "question": "Kiracı, tutanağa geçirilen eşyaları geri vermekten veya tazminat ödemekten nasıl kurtulabilir?",
+    "reference_answer": "Kiracı, kiraya verenin kusurunu ya da mücbir sebebin varlığını ispat ederek tutanağa geçirilen eşyaları geri vermekten veya tazminat ödemekten kurtulabilir. Eğer eşyaların hasar görmesi veya kaybolması, kiraya verenin kusuru veya mücbir sebep nedeniyle olmuşsa, kiracı geri vermekten veya tazminat ödemekten sorumlu değildir. Örneğin, bir traktörün kiraya verenin ihmali nedeniyle kaza yapması veya deprem nedeniyle hasar görmesi gibi durumlarda, kiracı tazminat ödemekten sorumlu değildir.",
+    "predicted_answer": "Kiracı, tutanağa geçirilen eşyaları geri vermekten veya tazminat ödemekten kurtulmak için aşağıdaki adımları izleyebilir:\n\n1. Tutanağa geçirilen eşyaları geri verme: Kiracı, tutanağa geçirilen eşyaları geri vermekten kurtulabilir. Ancak bu işlem genellikle bir hapis hakkını kaybetmekle sonuçlanır.\n\n2. Tazminat ödemek: Kiracı, tutanağa geçirilen eşyaları geri vermekten veya tazminat ödemekten de kurtulabilir. Ancak bu işlem genellikle bir hapis hakkını kaybetmekle sonuçlanır.\n\nBu ispatlarda, tutanağa geçirilen eşyaları geri vermekten veya tazminat ödemekten kurtulmak için kiracı, tutanağa geçecek eşyaların geri verilmesi veya tazminat ödemelerinin yapılması gereklilik vardır. Bu durum, kiracı, tutanağa geçecek eşyaların kullanımını engellemek ve",
+    "faithfulness": 0.5891716080766883,
+    "retrieved_context": "Kiraya veren, yasal hükümlere uymazsa, eski kiracıya son kira yılında ödenen bir yıllık kira bedelinden az olmamak üzere tazminat ödemelidir. Bu, kiraya verenin, yasal hükümlere uymaması durumunda, es Kira borcunun bir kira dönemi içerisinde ödenmemiş olması halinde kiracının temerrüdü oluşmaktadır ve temerrüde düşen kiracıya kirasını ödemesi aksi takdirde tahliye edileceğine ilişkin ihtar gönderil"
+  },
+  {
+    "question": "Her Cumhuriyet başsavcılığı bünyesinde hangi kurum bulunur?",
+    "reference_answer": "Her Cumhuriyet başsavcılığı bünyesinde bir uzlaştırma bürosu bulunur. Cumhuriyet başsavcılığı, suçların kovuşturulmasını sağlayan kurumdur. Uzlaştırma bürosu, Cumhuriyet başsavcılığının bir parçası olarak çalışır ve uzlaştırma işlemlerini yürütür.",
+    "predicted_answer": "16 md.)\n\n[5] Anayasa Mahkemeleri, devletin hukuk sistemini temsil eder. Anayasa Mahkemeleri, devletin hukuk sistemindeki hukuk sistemini temsil eder. Anayasa Mahkemeleri, devletin hukuk sistemini temsil eder. Anayasa Mahkemeleri, devletin hukuk sistemini temsil eder. Anayasa Mahkemeleri, devletin hukuk sistemini temsil eder. Anayasa Mahkemeleri, devletin hukuk sistemini temsil eder. Anayasa Mahkemeleri, devletin hukuk sistemini temsil eder. Anayasa Mahkemeleri, devletin hukuk sistemini temsil eder. Anayasa Mahkemeleri, devletin hukuk sistemini temsil eder. Anayasa Mahkemeleri, devletin hukuk sistemini temsil eder. Anayasa Mahkemeleri, devletin hukuk sistemini temsil eder.",
+    "faithfulness": 0.5891716080766883,
+    "retrieved_context": "olarak bu Kanunda öngörülen kanun yollarına başvurulabilir. (24) (Değişik: 24112016-676334 md.) Her Cumhuriyet başsavcılığı bünyesinde uzlaştırma bürosu kurulur ve yeteri kadar Cumhuriyet savcısı ile  Anayasa mahkemesi, iki bölüm ve genel kurul halinde çalışır. bölümler, başkanvekili başkanlığında dört üyenin katılımıyla toplanır. genel kurul, mahkeme başkanının veya başkanın belirleyeceği başkanve"
+  },
+  {
+    "question": "Ağırlaştırılmış müebbet hapis cezası diğer hapis cezalarından nasıl farklıdır?",
+    "reference_answer": "Ağırlaştırılmış müebbet hapis cezası, diğer hapis cezalarından, kanun ve tüzükte belirtilen sıkı güvenlik rejimine göre çektirilir. Bu rejim, hükümlünün özgürlüğünün daha da sınırlandırılması ve toplum için tehlike oluşturmasını engellemeyi amaçlar.",
+    "predicted_answer": "Ağırlaştırılmış müebbet hapis cezası diğer hapis cezalarından farklı olarak, en ağır ceza için belirlenen süreyi geçmemesi gerekmektedir. Bu, ağırlaştırılmış müebbet hapis cezasının, mübbed hapis cezasından daha ağır bir ceza olduğu anlamına gelir. Bu, ağırlaştırılmış müebbet hapis cezasının, mübbed hapis cezasından daha ağır bir ceza olduğu anlamına gelir.",
+    "faithfulness": 0.5891716080766883,
+    "retrieved_context": "Evet, ağırlaştırılmış müebbet hapis cezası sıkı güvenlik rejimine göre çektirilirken, müebbet hapis cezası için böyle bir şart yoktur. Bu, ağırlaştırılmış müebbet hapis cezasının, müebbet hapis cezası Ağırlaştırılmış müebbet hapis cezası, sıkı güvenlik rejimine göre çektirilirken, müebbet hapis cezası için böyle bir şart yoktur. Bu, ağırlaştırılmış müebbet hapis cezasının, müebbet hapis cezasından "
+  }
+]

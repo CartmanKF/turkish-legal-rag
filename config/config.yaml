@@ -1,0 +1,111 @@
+project:
+  name: turkish-legal-rag
+  seed: 42
+  device: cuda
+
+data:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  benchmark_dir: data/benchmark
+  corpus_file: data/processed/corpus.jsonl
+  train_file: data/processed/train.jsonl
+  val_file: data/processed/val.jsonl
+  benchmark_file: data/benchmark/qa_benchmark.jsonl
+  max_doc_length: 512
+  min_doc_length: 32
+
+embedding:
+  base_model: sentence-transformers/paraphrase-multilingual-mpnet-base-v2
+  output_dir: outputs/checkpoints/embedding
+  batch_size: 32
+  num_epochs: 1
+  learning_rate: 2e-5
+  warmup_ratio: 0.1
+  max_seq_length: 128
+  margin: 0.5
+  temperature: 0.07
+  hard_negatives_per_positive: 5
+  mining_strategy: top_k
+  mining_top_k: 50
+
+retrieval:
+  dense_model: outputs/checkpoints/embedding
+  index_path: outputs/checkpoints/faiss_index
+  top_k_dense: 50
+  top_k_bm25: 50
+  top_k_hybrid: 20
+  bm25_k1: 1.5
+  bm25_b: 0.75
+  hybrid_alpha: 0.6
+  use_gpu_index: false
+
+reranker:
+  base_model: cross-encoder/ms-marco-MiniLM-L-6-v2
+  output_dir: outputs/checkpoints/reranker
+  batch_size: 32
+  num_epochs: 1
+  learning_rate: 2e-5
+  warmup_ratio: 0.1
+  max_seq_length: 256
+  top_k: 5
+
+llm:
+  base_model: Qwen/Qwen2.5-1.5B-Instruct
+  output_dir: outputs/checkpoints/llm
+  batch_size: 1
+  gradient_accumulation_steps: 32
+  num_epochs: 1
+  learning_rate: 2e-4
+  warmup_ratio: 0.03
+  max_seq_length: 512
+  lr_scheduler: cosine
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.05
+  lora_target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+  load_in_4bit: true
+  bnb_4bit_compute_dtype: bfloat16
+  bnb_4bit_quant_type: nf4
+  max_new_tokens: 256
+  temperature: 0.1
+  top_p: 0.9
+  repetition_penalty: 1.1
+  num_retrieved_docs: 5
+
+evaluation:
+  retrieval_k_values: [5, 10]
+  qa_batch_size: 8
+  faithfulness_model: cross-encoder/ms-marco-MiniLM-L-6-v2
+  results_dir: outputs/results
+
+ablation:
+  configs:
+    - name: baseline
+      use_finetuned_embedding: false
+      use_reranker: false
+      use_finetuned_llm: false
+      use_hybrid_retrieval: false
+    - name: embedding_tuned
+      use_finetuned_embedding: true
+      use_reranker: false
+      use_finetuned_llm: false
+      use_hybrid_retrieval: false
+    - name: with_reranker
+      use_finetuned_embedding: true
+      use_reranker: true
+      use_finetuned_llm: false
+      use_hybrid_retrieval: false
+    - name: with_llm_finetune
+      use_finetuned_embedding: true
+      use_reranker: true
+      use_finetuned_llm: true
+      use_hybrid_retrieval: false
+    - name: fully_optimized
+      use_finetuned_embedding: true
+      use_reranker: true
+      use_finetuned_llm: true
+      use_hybrid_retrieval: true
