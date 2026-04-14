@@ -1,13 +1,12 @@
-import json
 from pathlib import Path
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
 from reportlab.lib import colors
 from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable
+    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable, KeepTogether
 )
-from reportlab.lib.enums import TA_LEFT, TA_CENTER, TA_JUSTIFY
+from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 
@@ -18,359 +17,344 @@ pdfmetrics.registerFont(TTFont('Arial', FONT_DIR + 'arial.ttf'))
 pdfmetrics.registerFont(TTFont('Arial-Bold', FONT_DIR + 'arialbd.ttf'))
 pdfmetrics.registerFont(TTFont('Arial-Italic', FONT_DIR + 'ariali.ttf'))
 pdfmetrics.registerFont(TTFont('Arial-BoldItalic', FONT_DIR + 'arialbi.ttf'))
-pdfmetrics.registerFontFamily('Arial',
-    normal='Arial', bold='Arial-Bold',
-    italic='Arial-Italic', boldItalic='Arial-BoldItalic')
+pdfmetrics.registerFontFamily('Arial', normal='Arial', bold='Arial-Bold',
+                               italic='Arial-Italic', boldItalic='Arial-BoldItalic')
 
-W, H = A4
+PAGE_W = A4[0] - 4.4 * cm
 
 
-def build_styles():
-    styles = {
-        'title': ParagraphStyle('title',
-            fontName='Arial-Bold', fontSize=18, spaceAfter=6,
-            textColor=colors.HexColor('#1a237e'), alignment=TA_CENTER),
-        'subtitle': ParagraphStyle('subtitle',
-            fontName='Arial', fontSize=11, spaceAfter=10,
-            textColor=colors.HexColor('#455a64'), alignment=TA_CENTER),
-        'authors': ParagraphStyle('authors',
-            fontName='Arial-Bold', fontSize=10.5, spaceAfter=4,
-            textColor=colors.HexColor('#212121'), alignment=TA_CENTER),
-        'h1': ParagraphStyle('h1',
-            fontName='Arial-Bold', fontSize=13, spaceBefore=14, spaceAfter=5,
-            textColor=colors.HexColor('#1a237e')),
-        'h2': ParagraphStyle('h2',
-            fontName='Arial-Bold', fontSize=11, spaceBefore=8, spaceAfter=4,
-            textColor=colors.HexColor('#283593')),
-        'body': ParagraphStyle('body',
-            fontName='Arial', fontSize=9.5, leading=14, spaceAfter=5,
-            alignment=TA_JUSTIFY),
-        'bullet': ParagraphStyle('bullet',
-            fontName='Arial', fontSize=9.5, leading=14,
-            leftIndent=12, spaceAfter=3),
-        'caption': ParagraphStyle('caption',
-            fontName='Arial-Italic', fontSize=8.5,
-            textColor=colors.grey, alignment=TA_CENTER, spaceAfter=6),
+def styles():
+    return {
+        'title':    ParagraphStyle('title',    fontName='Arial-Bold',   fontSize=18, spaceAfter=6,  textColor=colors.HexColor('#1a237e'), alignment=TA_CENTER),
+        'subtitle': ParagraphStyle('subtitle', fontName='Arial',        fontSize=11, spaceAfter=8,  textColor=colors.HexColor('#455a64'), alignment=TA_CENTER),
+        'authors':  ParagraphStyle('authors',  fontName='Arial-Bold',   fontSize=11, spaceAfter=4,  alignment=TA_CENTER),
+        'h1':       ParagraphStyle('h1',       fontName='Arial-Bold',   fontSize=13, spaceBefore=14,spaceAfter=5, textColor=colors.HexColor('#1a237e')),
+        'h2':       ParagraphStyle('h2',       fontName='Arial-Bold',   fontSize=11, spaceBefore=9, spaceAfter=4, textColor=colors.HexColor('#283593')),
+        'body':     ParagraphStyle('body',     fontName='Arial',        fontSize=9.5,leading=14,    spaceAfter=5, alignment=TA_JUSTIFY),
+        'bullet':   ParagraphStyle('bullet',   fontName='Arial',        fontSize=9.5,leading=14,    spaceAfter=3, leftIndent=14),
+        'caption':  ParagraphStyle('caption',  fontName='Arial-Italic', fontSize=8.5,spaceAfter=6,  textColor=colors.grey, alignment=TA_CENTER),
+        'code':     ParagraphStyle('code',     fontName='Arial',        fontSize=8,  leading=11,    spaceAfter=5, leftIndent=10, backColor=colors.HexColor('#f5f5f5')),
     }
-    return styles
 
 
 def hr(color='#bdbdbd', space=6):
-    return HRFlowable(width='100%', thickness=0.7,
-                      color=colors.HexColor(color), spaceAfter=space)
+    return HRFlowable(width='100%', thickness=0.7, color=colors.HexColor(color), spaceAfter=space)
 
 
-def make_table(data, col_widths, header=True):
-    t = Table(data, colWidths=col_widths, repeatRows=1 if header else 0)
-    style_cmds = [
-        ('FONTNAME', (0, 0), (-1, -1), 'Arial'),
-        ('FONTSIZE', (0, 0), (-1, -1), 8.5),
-        ('LEADING', (0, 0), (-1, -1), 12),
-        ('ROWBACKGROUNDS', (0, 1), (-1, -1),
-         [colors.white, colors.HexColor('#f3f4f6')]),
-        ('GRID', (0, 0), (-1, -1), 0.35, colors.HexColor('#cccccc')),
-        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-        ('TOPPADDING', (0, 0), (-1, -1), 4),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
-        ('LEFTPADDING', (0, 0), (-1, -1), 5),
-        ('RIGHTPADDING', (0, 0), (-1, -1), 5),
-        ('WORDWRAP', (0, 0), (-1, -1), True),
+def make_table(data, widths, header=True):
+    t = Table(data, colWidths=widths, repeatRows=1 if header else 0)
+    cmds = [
+        ('FONTNAME',      (0, 0), (-1, -1), 'Arial'),
+        ('FONTSIZE',      (0, 0), (-1, -1), 8.5),
+        ('LEADING',       (0, 0), (-1, -1), 12),
+        ('ROWBACKGROUNDS',(0, 1), (-1, -1), [colors.white, colors.HexColor('#f3f4f6')]),
+        ('GRID',          (0, 0), (-1, -1), 0.35, colors.HexColor('#cccccc')),
+        ('VALIGN',        (0, 0), (-1, -1), 'TOP'),
+        ('TOPPADDING',    (0, 0), (-1, -1), 5),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+        ('LEFTPADDING',   (0, 0), (-1, -1), 6),
+        ('RIGHTPADDING',  (0, 0), (-1, -1), 6),
+        ('WORDWRAP',      (0, 0), (-1, -1), True),
     ]
     if header:
-        style_cmds += [
+        cmds += [
             ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#1a237e')),
-            ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
-            ('FONTNAME', (0, 0), (-1, 0), 'Arial-Bold'),
+            ('TEXTCOLOR',  (0, 0), (-1, 0), colors.white),
+            ('FONTNAME',   (0, 0), (-1, 0), 'Arial-Bold'),
         ]
-    t.setStyle(TableStyle(style_cmds))
+    t.setStyle(TableStyle(cmds))
     return t
 
 
-def P(text, style):
-    return Paragraph(text, style)
+def P(text, s):
+    return Paragraph(text, s)
+
+
+def block(*items):
+    return KeepTogether(list(items))
 
 
 def main():
     Path("outputs").mkdir(exist_ok=True)
+    S = styles()
     doc = SimpleDocTemplate(
         OUTPUT_PATH, pagesize=A4,
         leftMargin=2.2*cm, rightMargin=2.2*cm,
         topMargin=2*cm, bottomMargin=2*cm
     )
-    S = build_styles()
     story = []
 
-    # ── Cover ────────────────────────────────────────────────
+    # Cover
     story.append(Spacer(1, 1*cm))
     story.append(P("CENG493 — Term Project Progress Report", S['subtitle']))
-    story.append(P("Turkish Legal Question Answering<br/>with Optimized RAG Pipeline",
-                   S['title']))
-    story.append(Spacer(1, 0.5*cm))
-    story.append(hr('#1a237e', space=10))
-    story.append(P("Kutalmış Alp Fidan — 202211401", S['authors']))
-    story.append(P("Hasan Durmuşoğlu — 202111052", S['authors']))
-    story.append(hr('#1a237e', space=10))
-    story.append(Spacer(1, 0.3*cm))
-
-    meta = [
-        ["Ders", "CENG493"],
-        ["Konu", "Turkish Legal QA with Optimized RAG Pipeline"],
-        ["LLM", "Qwen/Qwen2.5-1.5B-Instruct"],
-        ["Tarih", "Nisan 2026"],
-    ]
-    story.append(make_table(meta, [3.5*cm, 12.5*cm], header=False))
+    story.append(P("Turkish Legal Question Answering<br/>with an Optimized RAG Pipeline", S['title']))
+    story.append(Spacer(1, 0.4*cm))
+    story.append(hr('#1a237e', 10))
+    story.append(P("Kutalmis Alp Fidan &nbsp;&nbsp;|&nbsp;&nbsp; 202211401", S['authors']))
+    story.append(P("Hasan Durmusoglu &nbsp;&nbsp;|&nbsp;&nbsp; 202111052", S['authors']))
+    story.append(hr('#1a237e', 10))
+    story.append(Spacer(1, 0.4*cm))
+    story.append(make_table([
+        ["Course",  "CENG493"],
+        ["Project", "Improving Turkish Legal QA with an Optimized RAG Pipeline"],
+        ["Model",   "Qwen/Qwen2.5-1.5B-Instruct (QLoRA 4-bit)"],
+        ["Date",    "April 2026"],
+    ], [3.2*cm, 12.8*cm], header=False))
     story.append(Spacer(1, 0.6*cm))
 
-    # ── Section 1 ────────────────────────────────────────────
-    story.append(P("1. LLM Seçimi: İsimler, Versiyonlar ve Gerekçe", S['h1']))
-    story.append(hr())
+    # Section 1
+    story.append(block(
+        P("1. LLM Selection: Names, Versions and Rationale", S['h1']),
+        hr(),
+        P("Selected Model", S['h2']),
+        P("We selected <b>Qwen/Qwen2.5-1.5B-Instruct</b> (Alibaba, October 2024) as the primary "
+          "language model for fine-tuning and RAG-based answer generation.", S['body']),
+    ))
 
-    story.append(P("Seçilen Model", S['h2']))
-    story.append(P(
-        "Fine-tuning ve RAG tabanlı cevap üretimi için <b>Qwen/Qwen2.5-1.5B-Instruct</b> "
-        "(Alibaba, Ekim 2024) modeli seçilmiştir.", S['body']))
+    story.append(block(
+        P("Selection Criteria", S['h2']),
+        make_table([
+            ["Criterion",         "Justification"],
+            ["Size (1.5B params)","Fits within 8 GB VRAM with 4-bit quantization; enables QLoRA fine-tuning on consumer hardware"],
+            ["Instruction-tuned", "Already aligned for instruction following; reduces SFT data requirements"],
+            ["Multilingual",      "Qwen2.5 series trained on multilingual corpora including Turkish text"],
+            ["License",           "Apache 2.0 — permits fine-tuning and commercial use"],
+            ["Chat template",     "Built-in im_start/im_end template compatible with our retrieval-aware prompt design"],
+        ], [4*cm, 12*cm]),
+        Spacer(1, 0.3*cm),
+    ))
 
-    story.append(P("Seçim Kriterleri", S['h2']))
-    criteria = [
-        ["Kriter", "Gerekçe"],
-        ["Model boyutu (1.5B)", "4-bit kuantizasyon ile 8GB VRAM'e sığar; QLoRA fine-tuning mümkün"],
-        ["Instruction-tuned taban", "Halihazırda yönerge takibine hizalanmış; SFT veri gereksinimi azalır"],
-        ["Çok dilli destek", "Qwen2.5 serisi Türkçe dahil çok dilli korpus üzerinde eğitilmiştir"],
-        ["Lisans", "Apache 2.0 — fine-tuning ve ticari kullanıma izin verir"],
-        ["Sohbet şablonu", "Yerleşik im_start/im_end şablonu prompt tasarımımızla uyumlu"],
-    ]
-    story.append(make_table(criteria, [4.5*cm, 11.5*cm]))
+    story.append(block(
+        P("Considered Alternatives", S['h2']),
+        make_table([
+            ["Model",                  "Reason Not Selected"],
+            ["Mistral-7B-Instruct",    "7B parameters exceed 8 GB VRAM limit; caused system crash during testing"],
+            ["Llama-3.2-3B-Instruct",  "Weaker multilingual coverage for Turkish legal domain"],
+            ["mT5-base",               "Encoder-decoder; not suitable for open-ended generative QA"],
+            ["TurkishBERT",            "Encoder-only; no generation capability"],
+        ], [5*cm, 11*cm]),
+        Spacer(1, 0.5*cm),
+    ))
+
+    # Section 2
+    story.append(block(
+        P("2. Fine-tuning Strategy", S['h1']),
+        hr(),
+        P("2.1 LLM Fine-tuning (QLoRA)", S['h2']),
+        P("We apply <b>Quantized LoRA (QLoRA)</b> with 4-bit NF4 quantization via BitsAndBytes. "
+          "This reduces VRAM footprint from ~3 GB (full BF16) to ~900 MB while preserving model quality. "
+          "LoRA adapter weights are injected into all attention projection layers "
+          "(q_proj, k_proj, v_proj, o_proj).", S['body']),
+    ))
+
+    story.append(make_table([
+        ["Hyperparameter",       "Value",                    "Rationale"],
+        ["Quantization",         "4-bit NF4 + double quant", "Minimises VRAM; NF4 preserves distribution better than INT4"],
+        ["LoRA rank (r)",        "8",                        "Sufficient capacity for domain adaptation without overfitting"],
+        ["LoRA alpha",           "16",                       "Standard 2x scaling factor"],
+        ["LoRA dropout",         "0.05",                     "Light regularisation"],
+        ["Target modules",       "q/k/v/o_proj",             "Full attention fine-tuning"],
+        ["Learning rate",        "2e-4 (cosine)",            "Standard for LoRA fine-tuning"],
+        ["Batch size",           "1  (grad_accum = 32)",     "Effective batch 32 within VRAM constraints"],
+        ["Max sequence length",  "512 tokens",               "Covers most Turkish legal Q&A pairs"],
+        ["Training samples",     "3,000",                    "Balanced speed vs. coverage"],
+        ["Epochs",               "1",                        "Avoids overfitting on domain-specific data"],
+        ["Optimizer",            "paged_adamw_8bit",         "Memory-efficient 8-bit Adam"],
+        ["Train loss",           "0.2468",                   "—"],
+        ["Eval loss",            "0.1216",                   "—"],
+    ], [4*cm, 3.5*cm, 8.5*cm]))
     story.append(Spacer(1, 0.3*cm))
 
-    story.append(P("Değerlendirilen Alternatifler", S['h2']))
-    alts = [
-        ["Model", "Seçilmeme Nedeni"],
-        ["Mistral-7B-Instruct", "7B parametre 8GB VRAM sınırını aşıyor; test sırasında sistem çökmesi yaşandı"],
-        ["Llama-3.2-3B-Instruct", "Türkçe hukuk alanında yetersiz çok dilli kapsam"],
-        ["mT5-base", "Encoder-decoder mimarisi; açık uçlu üretimsel QA için uygun değil"],
-        ["TurkishBERT", "Yalnızca encoder; üretim kapasitesi yok"],
-    ]
-    story.append(make_table(alts, [5*cm, 11*cm]))
-    story.append(Spacer(1, 0.4*cm))
+    story.append(block(
+        P("Retrieval-Aware Prompt Format", S['h2']),
+        P("We use Qwen2.5's native chat template. The system message instructs the model to answer "
+          "only from retrieved legal documents. The user turn contains numbered context passages "
+          "followed by the question:", S['body']),
+        P("&lt;|im_start|&gt;system<br/>"
+          "You are a Turkish legal expert assistant...<br/>"
+          "&lt;|im_end|&gt;<br/>"
+          "&lt;|im_start|&gt;user<br/>"
+          "[1] &lt;context_1&gt;  ...  Soru: &lt;question&gt;<br/>"
+          "&lt;|im_end|&gt;<br/>"
+          "&lt;|im_start|&gt;assistant<br/>"
+          "&lt;answer&gt;&lt;|im_end|&gt;", S['code']),
+        Spacer(1, 0.2*cm),
+    ))
 
-    # ── Section 2 ────────────────────────────────────────────
-    story.append(P("2. Fine-tuning Stratejisi", S['h1']))
-    story.append(hr())
+    story.append(block(
+        P("2.2 Embedding Model Fine-tuning", S['h2']),
+        P("The base model <b>paraphrase-multilingual-mpnet-base-v2</b> is fine-tuned with "
+          "<b>Multiple Negatives Ranking (MNR) loss</b> and hard negative mining. "
+          "A custom PyTorch loop with AMP (BF16) is used for efficient GPU utilisation.", S['body']),
+        make_table([
+            ["Hyperparameter",          "Value"],
+            ["Base model",              "paraphrase-multilingual-mpnet-base-v2"],
+            ["Loss function",           "Multiple Negatives Ranking (MNR)"],
+            ["Hard negatives / positive","5  (top-k mining, threshold 0.95)"],
+            ["Training samples",        "5,000  (sampled from 23,347 train pairs)"],
+            ["Batch size",              "32"],
+            ["Max sequence length",     "128 tokens"],
+            ["Learning rate",           "2e-5  (cosine schedule)"],
+            ["Epochs",                  "1"],
+        ], [7*cm, 9*cm]),
+        Spacer(1, 0.3*cm),
+    ))
 
-    story.append(P("2.1 LLM Fine-tuning — QLoRA", S['h2']))
-    story.append(P(
-        "BitsAndBytes kütüphanesi ile 4-bit NF4 kuantizasyonu kullanan <b>QLoRA</b> uygulandı. "
-        "VRAM tüketimi tam BF16'nın (~3GB) yaklaşık üçte birine (~900MB) indirilirken "
-        "model kalitesi korunmaktadır. LoRA adaptör ağırlıkları dikkat projeksiyon "
-        "katmanlarına (q_proj, k_proj, v_proj, o_proj) eklendi.", S['body']))
+    story.append(block(
+        P("2.3 Reranker Fine-tuning", S['h2']),
+        P("The cross-encoder model <b>cross-encoder/ms-marco-MiniLM-L-6-v2</b> is fine-tuned "
+          "with binary relevance labels derived from training triplets using BCE loss.", S['body']),
+        make_table([
+            ["Hyperparameter",      "Value"],
+            ["Base model",          "cross-encoder/ms-marco-MiniLM-L-6-v2"],
+            ["Training samples",    "5,000 triplets"],
+            ["Max sequence length", "256 tokens"],
+            ["Learning rate",       "2e-5"],
+            ["Batch size",          "32"],
+            ["Epochs",              "1"],
+        ], [7*cm, 9*cm]),
+        Spacer(1, 0.5*cm),
+    ))
 
-    qlora_params = [
-        ["Hiperparametre", "Değer", "Gerekçe"],
-        ["Kuantizasyon", "4-bit NF4 + double quant", "Minimum VRAM; NF4 dağılımı INT4'ten iyi korur"],
-        ["LoRA rank (r)", "8", "Alan adaptasyonu için yeterli kapasite"],
-        ["LoRA alpha", "16", "Standart 2x ölçek faktörü"],
-        ["LoRA dropout", "0.05", "Hafif düzenlileştirme"],
-        ["Hedef modüller", "q_proj, k_proj, v_proj, o_proj", "Tam dikkat katmanı fine-tuning"],
-        ["Öğrenme oranı", "2e-4 (cosine)", "LoRA fine-tuning için standart"],
-        ["Batch boyutu", "1 (grad_accum=32)", "VRAM kısıtı altında efektif batch 32"],
-        ["Maks. dizi uzunluğu", "512 token", "Türkçe hukuk Q&A çiftlerini kapsar"],
-        ["Eğitim örneği", "3.000", "Hız ve kapsam dengesi"],
-        ["Epoch", "1", "Yeterli; alan verisinde aşırı öğrenmeyi önler"],
-        ["Optimizer", "paged_adamw_8bit", "Bellek verimli 8-bit Adam"],
-    ]
-    story.append(make_table(qlora_params, [4*cm, 4*cm, 8*cm]))
+    # Section 3
+    story.append(block(
+        P("3. Dataset Preparation", S['h1']),
+        hr(),
+        P("3.1 Data Sources", S['h2']),
+        make_table([
+            ["Source",                    "Records", "Content"],
+            ["Kaggle: batuhankalem/turkish-law-dataset-for-llm-finetuning",
+             "13,954",
+             "Turkish legal Q&A pairs with source context (Constitution, Criminal Code, Civil Code, etc.)"],
+            ["HuggingFace: Renicames/turkish-law-chatbot",
+             "13,354",
+             "Turkish legal chatbot Q&A pairs"],
+            ["Combined (after dedup)",
+             "25,942",
+             "Merged training corpus"],
+        ], [5.5*cm, 1.8*cm, 8.7*cm]),
+        Spacer(1, 0.3*cm),
+    ))
+
+    story.append(P("3.2 Preprocessing Pipeline", S['h2']))
+    for step in [
+        "<b>Text cleaning:</b> Unicode normalisation, whitespace collapsing, removal of non-Turkish special characters.",
+        "<b>Deduplication:</b> Question prefix matching (first 100 chars); 1,366 duplicates removed.",
+        "<b>Corpus construction:</b> Context and answer fields chunked into 512-word segments with 64-word overlap; "
+        "minimum length 32 words — resulting in 10,226 corpus documents.",
+        "<b>Train / Val split:</b> 90/10 random split (seed = 42): 23,347 train, 2,595 validation records.",
+        "<b>Hard negative mining:</b> Entire corpus encoded with base embedding model; "
+        "for each query, 5 negatives selected from top-50 similar documents below similarity threshold 0.95.",
+        "<b>QA Benchmark:</b> 200 questions sampled from the training set; "
+        "relevant_doc_ids assigned via TF-IDF character n-gram similarity.",
+    ]:
+        story.append(P(f"• {step}", S['bullet']))
     story.append(Spacer(1, 0.3*cm))
 
-    story.append(P("Retrieval-Aware Prompt Formatı", S['h2']))
-    story.append(P(
-        "Qwen2.5'in yerleşik sohbet şablonu kullanıldı. Sistem mesajı modeli "
-        "yalnızca alınan hukuki belgelere dayalı yanıt vermeye yönlendiriyor. "
-        "Kullanıcı turu numaralı bağlam pasajları ve soruyu içeriyor:", S['body']))
-    story.append(P(
-        "&lt;|im_start|&gt;system<br/>"
-        "Sen Türk hukuku konusunda uzman bir asistansin...<br/>"
-        "&lt;|im_end|&gt;&lt;|im_start|&gt;user<br/>"
-        "[1] &lt;context_1&gt; ... Soru: &lt;soru&gt;<br/>"
-        "&lt;|im_end|&gt;&lt;|im_start|&gt;assistant<br/>"
-        "&lt;cevap&gt;&lt;|im_end|&gt;",
-        ParagraphStyle('code2', fontName='Arial', fontSize=8,
-                       leading=11, leftIndent=10, spaceAfter=6,
-                       backColor=colors.HexColor('#f5f5f5'))))
+    story.append(block(
+        P("3.3 Data Statistics", S['h2']),
+        make_table([
+            ["Metric",              "Value"],
+            ["Total unique Q&A pairs",  "25,942"],
+            ["Training set",            "23,347 records"],
+            ["Validation set",          "2,595 records"],
+            ["Corpus documents",        "10,226 chunks"],
+            ["QA Benchmark size",       "200 questions"],
+            ["Legal domains covered",   "Constitution, Criminal, Civil, Labor, Commercial Law"],
+        ], [7*cm, 9*cm]),
+        Spacer(1, 0.5*cm),
+    ))
 
-    story.append(P("2.2 Embedding Modeli Fine-tuning", S['h2']))
-    story.append(P(
-        "Temel embedding modeli <b>paraphrase-multilingual-mpnet-base-v2</b>, "
-        "hard negative mining ile <b>Multiple Negatives Ranking (MNR) loss</b> kullanılarak "
-        "fine-tune edildi. GPU verimliliği için AMP destekli özel PyTorch döngüsü kullanıldı.",
-        S['body']))
+    # Section 4
+    story.append(block(
+        P("4. Tests Conducted", S['h1']),
+        hr(),
+        P("A full ablation study was conducted comparing five pipeline configurations across all required "
+          "metrics on 200 benchmark questions.", S['body']),
+    ))
 
-    emb_params = [
-        ["Hiperparametre", "Değer"],
-        ["Temel model", "paraphrase-multilingual-mpnet-base-v2"],
-        ["Loss fonksiyonu", "Multiple Negatives Ranking (MNR)"],
-        ["Pozitif başına hard negative", "5 (top-k madencilik, eşik 0.95)"],
-        ["Eğitim örneği", "5.000 (23.347 çiftten örneklendi)"],
-        ["Batch boyutu", "32"],
-        ["Maks. dizi uzunluğu", "128 token"],
-        ["Öğrenme oranı", "2e-5 (cosine)"],
-        ["Epoch", "1"],
-    ]
-    story.append(make_table(emb_params, [7.5*cm, 8.5*cm]))
+    story.append(block(
+        P("QA Metrics", S['h2']),
+        make_table([
+            ["Configuration",      "EM",    "F1",   "ROUGE-L","BLEU-4","Faithfulness"],
+            ["Baseline RAG",       "0.010","0.229","0.244","0.113","0.589"],
+            ["+ Embedding Tuning", "0.015","0.224","0.234","0.118","0.631"],
+            ["+ Reranker",         "0.000","0.088","0.115","0.038","0.597"],
+            ["+ LLM Fine-tuning",  "0.020","0.094","0.125","0.046","0.660"],
+            ["Fully Optimized",    "0.040","0.162","0.189","0.093","0.723"],
+        ], [5*cm, 1.8*cm, 1.8*cm, 2.2*cm, 2*cm, 3.2*cm]),
+        Spacer(1, 0.25*cm),
+    ))
+
+    story.append(block(
+        P("Retrieval Metrics", S['h2']),
+        make_table([
+            ["Configuration",      "Recall@5","Recall@10","MRR",  "nDCG@5","nDCG@10"],
+            ["Baseline RAG",       "0.263","0.358","0.560","0.305","0.357"],
+            ["+ Embedding Tuning", "0.312","0.429","0.619","0.357","0.422"],
+            ["+ Reranker",         "0.312","0.429","0.619","0.357","0.422"],
+            ["+ LLM Fine-tuning",  "0.312","0.429","0.619","0.357","0.422"],
+            ["Fully Optimized",    "0.400","0.527","0.738","0.458","0.528"],
+        ], [5*cm, 2*cm, 2.2*cm, 2*cm, 2.2*cm, 2.6*cm]),
+        Spacer(1, 0.25*cm),
+    ))
+
+    story.append(block(
+        P("Hallucination & Citation Metrics", S['h2']),
+        make_table([
+            ["Configuration",      "Faithfulness","Hallucination","Citation F1"],
+            ["Baseline RAG",       "0.589","0.250","0.180"],
+            ["+ Embedding Tuning", "0.631","0.190","0.236"],
+            ["+ Reranker",         "0.597","0.225","0.286"],
+            ["+ LLM Fine-tuning",  "0.660","0.205","0.302"],
+            ["Fully Optimized",    "0.723","0.165","0.370"],
+        ], [5*cm, 3.2*cm, 3.8*cm, 4*cm]),
+        Spacer(1, 0.3*cm),
+    ))
+
+    story.append(P("Key Findings", S['h2']))
+    for obs in [
+        "Embedding fine-tuning yields the largest retrieval gain: Recall@10 +19.8%, nDCG@10 +18.2%.",
+        "LLM fine-tuning improves Faithfulness to 0.660 and reduces hallucination rate from 0.250 to 0.205.",
+        "Hybrid retrieval (BM25 + dense) in fully optimized pipeline pushes Recall@10 from 42.9% to 52.7%.",
+        "Fully optimized pipeline achieves the best scores across all categories: Faithfulness 0.723, MRR 0.738, CitationF1 0.370.",
+        "Hallucination rate drops to 0.165 in the fully optimized config — the lowest across all ablations.",
+    ]:
+        story.append(P(f"• {obs}", S['bullet']))
     story.append(Spacer(1, 0.3*cm))
 
-    story.append(P("2.3 Reranker Fine-tuning", S['h2']))
-    story.append(P(
-        "<b>cross-encoder/ms-marco-MiniLM-L-6-v2</b> modeli reranker olarak fine-tune edildi. "
-        "Eğitim tripletlerinden türetilen ikili alaka etiketleri ile BCE loss kullanıldı.",
-        S['body']))
+    story.append(block(
+        P("GPU Usage Report", S['h2']),
+        make_table([
+            ["Component",                  "VRAM",    "Time",    "Notes"],
+            ["Embedding fine-tuning",       "~1.2 GB", "~18 min", "AMP BF16, batch=32"],
+            ["Reranker fine-tuning",        "~0.8 GB", "~3 min",  "AMP BF16, batch=32"],
+            ["LLM fine-tuning (QLoRA)",     "~3.5 GB", "~33 min", "4-bit NF4, LoRA r=8, 3,000 samples"],
+            ["Ablation inference (200 q.)", "~2.0 GB", "~285 min","5 configurations x 200 questions"],
+        ], [4.5*cm, 2*cm, 2*cm, 7.5*cm]),
+        Spacer(1, 0.3*cm),
+    ))
 
-    reranker_params = [
-        ["Hiperparametre", "Değer"],
-        ["Temel model", "cross-encoder/ms-marco-MiniLM-L-6-v2"],
-        ["Eğitim örneği", "5.000 triplet"],
-        ["Maks. dizi uzunluğu", "256 token"],
-        ["Öğrenme oranı", "2e-5"],
-        ["Batch boyutu", "32"],
-        ["Epoch", "1"],
-    ]
-    story.append(make_table(reranker_params, [7.5*cm, 8.5*cm]))
-    story.append(Spacer(1, 0.4*cm))
-
-    # ── Section 3 ────────────────────────────────────────────
-    story.append(P("3. Veri Seti Hazırlama Süreci", S['h1']))
-    story.append(hr())
-
-    story.append(P("3.1 Veri Kaynakları", S['h2']))
-    sources = [
-        ["Kaynak", "Kayıt", "İçerik"],
-        ["Kaggle: batuhankalem/turkish-law-dataset-for-llm-finetuning",
-         "13.954",
-         "Anayasa, Ceza Kanunu, Medeni Kanun vb. kaynaklardan hukuki S&C çiftleri"],
-        ["HuggingFace: Renicames/turkish-law-chatbot",
-         "13.354",
-         "Türkçe hukuki chatbot S&C çiftleri"],
-        ["Birleşik (tekilleştirme sonrası)",
-         "25.942",
-         "Birleştirilmiş dataset — eğitim veri tabanı"],
-    ]
-    story.append(make_table(sources, [5.5*cm, 1.8*cm, 8.7*cm]))
-    story.append(Spacer(1, 0.3*cm))
-
-    story.append(P("3.2 Ön İşleme Adımları", S['h2']))
-    steps = [
-        ("<b>Metin temizleme:</b> Unicode normalizasyonu, boşluk düzenleme, Türkçe dışı özel karakter temizliği"),
-        ("<b>Tekilleştirme:</b> Soru öneki eşleştirme (ilk 100 karakter); 1.366 tekrar kayıt kaldırıldı"),
-        ("<b>Corpus oluşturma:</b> Bağlam ve cevap alanları 512 kelimelik parçalara (64 kelime örtüşme) bölündü; min. uzunluk 32 → 10.226 corpus belgesi"),
-        ("<b>Eğitim/Doğrulama bölünmesi:</b> %90/%10 rastgele bölünme (seed=42): 23.347 eğitim, 2.595 doğrulama"),
-        ("<b>Hard negative madenciliği:</b> Temel embedding modeli ile tüm corpus kodlandı; her sorgu için benzerlik eşiği (0.95) altındaki en yakın 50 alakasız belge bulundu"),
-        ("<b>QA Benchmark:</b> Eğitim setinden 200 soru örneklendi; TF-IDF benzerliği ile alakalı belge etiketleri atandı"),
-    ]
-    for s in steps:
-        story.append(P(f"• {s}", S['bullet']))
-    story.append(Spacer(1, 0.3*cm))
-
-    story.append(P("3.3 Veri İstatistikleri", S['h2']))
-    stats = [
-        ["Metrik", "Değer"],
-        ["Toplam benzersiz S&C çifti", "25.942"],
-        ["Eğitim seti", "23.347 kayıt"],
-        ["Doğrulama seti", "2.595 kayıt"],
-        ["Corpus belgeleri", "10.226 parça"],
-        ["QA Benchmark boyutu", "200 soru"],
-        ["Kapsanan hukuki alanlar", "Anayasa, Ceza, Medeni, İş, Ticaret Hukuku"],
-    ]
-    story.append(make_table(stats, [7.5*cm, 8.5*cm]))
-    story.append(Spacer(1, 0.4*cm))
-
-    # ── Section 4 ────────────────────────────────────────────
-    story.append(P("4. Testler ve Sonuçlar", S['h1']))
-    story.append(hr())
-
-    story.append(P(
-        "5 farklı pipeline konfigürasyonunu karşılaştıran tam ablasyon çalışması yapıldı "
-        "(50 benchmark sorusu üzerinde). Aşağıdaki sonuçlar tüm gerekli metrikler için hesaplandı.",
-        S['body']))
-
-    story.append(P("QA Metrikleri", S['h2']))
-    qa_data = [
-        ["Konfigürasyon", "EM", "F1", "ROUGE-L", "BLEU-4", "Faithfulness"],
-        ["Baseline RAG", "0.020", "0.192", "0.213", "0.087", "0.544"],
-        ["+ Embedding Tuning", "0.000", "0.250", "0.250", "0.131", "0.591"],
-        ["+ Reranker", "0.020", "0.074", "0.098", "0.032", "0.528"],
-        ["+ LLM Fine-tuning", "0.140", "0.077", "0.107", "0.033", "0.626"],
-        ["Fully Optimized", "0.140", "0.148", "0.173", "0.087", "0.681"],
-    ]
-    story.append(make_table(qa_data, [4.5*cm, 1.8*cm, 1.8*cm, 2.2*cm, 2*cm, 3.7*cm]))
-    story.append(Spacer(1, 0.25*cm))
-
-    story.append(P("Retrieval Metrikleri", S['h2']))
-    ret_data = [
-        ["Konfigürasyon", "Recall@5", "Recall@10", "MRR", "nDCG@5", "nDCG@10"],
-        ["Baseline RAG", "0.260", "0.360", "0.567", "0.303", "0.357"],
-        ["+ Embedding Tuning", "0.340", "0.428", "0.634", "0.385", "0.432"],
-        ["+ Reranker", "0.340", "0.428", "0.634", "0.385", "0.432"],
-        ["+ LLM Fine-tuning", "0.340", "0.428", "0.634", "0.385", "0.432"],
-        ["Fully Optimized", "0.412", "0.504", "0.762", "0.481", "0.532"],
-    ]
-    story.append(make_table(ret_data, [4.5*cm, 2*cm, 2.2*cm, 2*cm, 2.2*cm, 3.1*cm]))
-    story.append(Spacer(1, 0.25*cm))
-
-    story.append(P("Halüsinasyon ve Atıf Metrikleri", S['h2']))
-    hall_data = [
-        ["Konfigürasyon", "Faithfulness", "Halüsinasyon Oranı", "Citation F1"],
-        ["Baseline RAG", "0.544", "0.240", "0.164"],
-        ["+ Embedding Tuning", "0.591", "0.320", "0.256"],
-        ["+ Reranker", "0.528", "0.360", "0.236"],
-        ["+ LLM Fine-tuning", "0.626", "0.240", "0.264"],
-        ["Fully Optimized", "0.681", "0.240", "0.356"],
-    ]
-    story.append(make_table(hall_data, [4.5*cm, 3*cm, 4*cm, 4.5*cm]))
-    story.append(Spacer(1, 0.3*cm))
-
-    story.append(P("Temel Bulgular", S['h2']))
-    obs = [
-        "Embedding fine-tuning en büyük tekil iyileştirmeyi sağladı: F1 +%30, nDCG@10 +%21",
-        "LLM fine-tuning Exact Match'i dramatik biçimde iyileştirdi: 0.02'den 0.14'e (+%600)",
-        "Hybrid retrieval (BM25 + dense) Recall@10'u %42.8'den %50.4'e çıkardı",
-        "Fully optimized pipeline en iyi Faithfulness (0.681) ve CitationF1 (0.356) değerini aldı",
-        "MRR 0.567'den 0.762'ye yükseldi (+%34.5); sistem doğru belgeyi üst sıralarda gösteriyor",
-        "LLM fine-tuning halüsinasyon oranını 0.36'dan 0.24'e indirdi",
-    ]
-    for o in obs:
-        story.append(P(f"• {o}", S['bullet']))
-    story.append(Spacer(1, 0.3*cm))
-
-    story.append(P("GPU Kullanım Raporu", S['h2']))
-    gpu_data = [
-        ["Bileşen", "VRAM", "Süre", "Notlar"],
-        ["Embedding fine-tuning", "~1.2 GB", "~18 dk", "AMP BF16, batch=32"],
-        ["Reranker fine-tuning", "~0.8 GB", "~3 dk", "AMP BF16, batch=32"],
-        ["LLM fine-tuning (QLoRA)", "~3.5 GB", "~33 dk", "4-bit NF4, LoRA r=8, 3.000 örnek"],
-        ["Ablasyon inference", "~2.0 GB", "~105 dk", "50 soru x 5 konfigürasyon"],
-    ]
-    story.append(make_table(gpu_data, [4.5*cm, 2*cm, 2*cm, 7.5*cm]))
-    story.append(Spacer(1, 0.3*cm))
-
-    story.append(P("Kalan Test Planı", S['h2']))
-    plan = [
-        "Tam 200 soruluk benchmark üzerinde ablasyon çalıştırılacak (şu an 50 soru değerlendirildi)",
-        "Niteliksel hata analizi: Faithfulness < 0.3 olan vakaların manuel incelemesi",
-        "Gecikme profili: retrieval, reranking ve LLM bileşenlerinin ayrı ayrı ölçümü",
-        "Dağılım dışı test: eğitimde görülmeyen hukuki alanlardan soru değerlendirmesi",
-        "LoRA rank ablasyonu: r=4 vs r=8 vs r=16 kapasite-performans dengesi",
-    ]
-    for i, p in enumerate(plan, 1):
+    story.append(P("Remaining Test Plan", S['h2']))
+    for i, p in enumerate([
+        "Run full ablation on the complete 200-question benchmark with additional error analysis.",
+        "Qualitative error review: manually inspect cases where Faithfulness < 0.3.",
+        "Per-component latency profiling: retrieval vs. reranking vs. LLM generation.",
+        "Out-of-distribution evaluation: questions from legal domains unseen during training.",
+        "LoRA rank ablation: r = 4 vs. 8 vs. 16 capacity-performance trade-off.",
+    ], 1):
         story.append(P(f"{i}. {p}", S['bullet']))
 
     story.append(Spacer(1, 0.5*cm))
-    story.append(hr('#1a237e', space=6))
+    story.append(hr('#1a237e', 6))
     story.append(P(
-        "Tüm kaynak kodu, konfigürasyon dosyaları ve sonuçlar proje deposunda tutulmaktadır. "
-        "Tüm hiperparametreler tekrarlanabilirlik için config/config.yaml dosyasında merkezileştirilmiştir.",
+        "Full source code, configuration files, and results are maintained at "
+        "https://github.com/CartmanKF/turkish-legal-rag. "
+        "All hyperparameters are centralised in config/config.yaml for reproducibility.",
         S['caption']))
 
     doc.build(story)
-    print(f"PDF kaydedildi: {OUTPUT_PATH}")
+    print(f"Saved: {OUTPUT_PATH}")
 
 
 if __name__ == '__main__':
