@@ -19,17 +19,17 @@ def clean_text(text: str) -> str:
     return text
 
 
-def chunk_document(text: str, max_length: int = 512, overlap: int = 64) -> List[str]:
-    words = text.split()
-    if len(words) <= max_length:
+def chunk_document(text: str, max_tokens: int = 512, overlap: int = 64) -> List[str]:
+    tokens = text.split()
+    if len(tokens) <= max_tokens:
         return [text]
     chunks = []
     start = 0
-    while start < len(words):
-        end = min(start + max_length, len(words))
-        chunk = ' '.join(words[start:end])
+    while start < len(tokens):
+        end = min(start + max_tokens, len(tokens))
+        chunk = ' '.join(tokens[start:end])
         chunks.append(chunk)
-        start += max_length - overlap
+        start += max_tokens - overlap
     return chunks
 
 

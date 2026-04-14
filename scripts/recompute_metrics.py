@@ -18,6 +18,7 @@ from src.evaluation.retrieval_metrics import ndcg_at_k, recall_at_k, reciprocal_
 from src.retrieval.dense_retriever import DenseRetriever
 from src.retrieval.bm25_retriever import BM25Retriever
 from src.retrieval.hybrid_retriever import HybridRetriever
+from src.reranker.reranker_trainer import RerankerInference
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s: %(message)s')
 logger = logging.getLogger(__name__)
@@ -25,11 +26,11 @@ logger = logging.getLogger(__name__)
 CONFIG_ORDER = ['baseline', 'embedding_tuned', 'with_reranker', 'with_llm_finetune', 'fully_optimized']
 
 RETRIEVAL_CONFIGS = {
-    'baseline':          {'finetuned_emb': False, 'hybrid': False},
-    'embedding_tuned':   {'finetuned_emb': True,  'hybrid': False},
-    'with_reranker':     {'finetuned_emb': True,  'hybrid': False},
-    'with_llm_finetune': {'finetuned_emb': True,  'hybrid': False},
-    'fully_optimized':   {'finetuned_emb': True,  'hybrid': True},
+    'baseline':          {'finetuned_emb': False, 'hybrid': False, 'reranker': False},
+    'embedding_tuned':   {'finetuned_emb': True,  'hybrid': False, 'reranker': False},
+    'with_reranker':     {'finetuned_emb': True,  'hybrid': False, 'reranker': True},
+    'with_llm_finetune': {'finetuned_emb': True,  'hybrid': False, 'reranker': True},
+    'fully_optimized':   {'finetuned_emb': True,  'hybrid': True,  'reranker': True},
 }
 
 
@@ -73,6 +74,12 @@ def build_retriever(config, corpus, finetuned_emb: bool, hybrid: bool, device: s
     return dense
 
 
+def build_reranker(config, device: str):
+    rr_cfg = config['reranker']
+    model_path = rr_cfg['output_dir'] if os.path.exists(rr_cfg['output_dir']) else rr_cfg['base_model']
+    return RerankerInference(model_path=model_path, device=device, max_length=int(rr_cfg['max_seq_length']))
+
+
 def safe_mean(lst):
     return float(np.mean(lst)) if lst else 0.0
 
@@ -103,8 +110,9 @@ def main():
     results_dir = Path(config['evaluation']['results_dir'])
     questions = [item['question'] for item in benchmark]
 
-    prev_cfg_key = None
+    prev_retriever_key = None
     retriever = None
+    reranker = None
 
     for cfg_name in CONFIG_ORDER:
         pred_path = results_dir / f"{cfg_name}_predictions.jsonl"
@@ -114,19 +122,29 @@ def main():
             continue
 
         rcfg = RETRIEVAL_CONFIGS.get(cfg_name, {})
-        cfg_key = (rcfg['finetuned_emb'], rcfg['hybrid'])
+        retriever_key = (rcfg['finetuned_emb'], rcfg['hybrid'])
 
-        if cfg_key != prev_cfg_key:
+        if retriever_key != prev_retriever_key:
             logger.info(f"Building retriever for {cfg_name} (finetuned_emb={rcfg['finetuned_emb']}, hybrid={rcfg['hybrid']})...")
             if retriever is not None:
                 del retriever
                 torch.cuda.empty_cache()
             retriever = build_retriever(config, corpus, rcfg['finetuned_emb'], rcfg['hybrid'], device)
-            prev_cfg_key = cfg_key
+            prev_retriever_key = retriever_key
+
+        if rcfg['reranker'] and reranker is None:
+            logger.info("Loading reranker model...")
+            reranker = build_reranker(config, device)
 
         logger.info(f"Running retrieval for {cfg_name} on {len(questions)} questions...")
         top_k = int(config['retrieval']['top_k_dense'])
         retrieved_per_q = [retriever.retrieve(q, top_k=top_k) for q in questions]
+
+        if rcfg['reranker'] and reranker is not None:
+            rerank_top_k = max(int(config['reranker']['top_k']), 10)
+            logger.info(f"Applying reranking (top-{rerank_top_k}) for {cfg_name}...")
+            retrieved_per_q = [reranker.rerank(q, docs, top_k=rerank_top_k)
+                               for q, docs in zip(questions, retrieved_per_q)]
 
         with jsonlines.open(pred_path) as r:
             predictions = list(r)

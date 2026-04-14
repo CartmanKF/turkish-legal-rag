@@ -114,14 +114,18 @@ def assign_relevance_labels(
 
 
 def build_benchmark(
-    train_records: List[Dict],
-    corpus: List[Dict],
-    output_path: str,
+    eval_records: List[Dict] = None,
+    corpus: List[Dict] = None,
+    output_path: str = '',
     target_size: int = 200,
-    seed: int = 42
+    seed: int = 42,
+    train_records: List[Dict] = None,
 ) -> List[Dict]:
     random.seed(seed)
-    qa_pairs = load_existing_qa_pairs(train_records)
+    source = eval_records if eval_records is not None else train_records
+    if source is None:
+        raise ValueError("Either eval_records or train_records must be provided")
+    qa_pairs = load_existing_qa_pairs(source)
 
     if len(qa_pairs) < target_size:
         synthetic = generate_synthetic_benchmark(

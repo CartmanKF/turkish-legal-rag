@@ -41,16 +41,16 @@ def main():
         f"{stats['corpus']} corpus documents"
     )
 
-    train_records = loader.load_jsonl(config['data']['train_file'])
+    val_records = loader.load_jsonl(config['data']['val_file'])
     corpus = loader.load_jsonl(config['data']['corpus_file'])
 
     benchmark = build_benchmark(
-        train_records=train_records,
+        eval_records=val_records,
         corpus=corpus,
         output_path=config['data']['benchmark_file'],
         target_size=args.benchmark_size
     )
-    logger.info(f"Benchmark: {len(benchmark)} questions")
+    logger.info(f"Benchmark: {len(benchmark)} questions (from validation set)")
 
 
 if __name__ == '__main__':
